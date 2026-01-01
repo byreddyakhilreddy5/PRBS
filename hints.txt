@@ -1,0 +1,43 @@
+Implementation Hints for PRBS Generator:
+
+1. Signal Declarations:
+   - Declare a 31-bit LFSR register: reg [30:0] lfsr
+   - Declare next-state LFSR: reg [30:0] lfsr_next
+   - Declare 8-bit output buffer: reg [7:0] output_bits
+   - Declare delayed load signal: reg load_d1 (for edge detection)
+   - Declare masked LFSR: reg [30:0] lfsr_masked
+
+2. LFSR Masking (Combinational Logic):
+   - Use always @(*) block with case statement on prbs_type
+   - PRBS7: mask with 0x7F (bits [6:0])
+   - PRBS9: mask with 0x1FF (bits [8:0])
+   - PRBS15: mask with 0x7FFF (bits [14:0])
+   - PRBS31: mask with 0x7FFFFFFF (all bits)
+
+3. 8-Bit Generation (Combinational Logic):
+   - Use always @(*) block with for loop (8 iterations)
+   - For each iteration: read MSB, shift LFSR, compute feedback
+   - PRBS7: feedback = bit[6] XOR bit[5]
+   - PRBS9: feedback = bit[8] XOR bit[4]
+   - PRBS15: feedback = bit[14] XOR bit[13]
+   - PRBS31: feedback = bit[30] XOR bit[27]
+
+4. Reset Logic (Sequential):
+   - Use always @(posedge clock or negedge reset_n)
+   - When reset_n is LOW: lfsr <= 0, prbs_out <= 0, load_d1 <= 0
+
+5. Load Logic (Sequential):
+   - Track previous load: load_d1 <= load
+   - Detect LOW to HIGH transition: if (load && !load_d1)
+   - Load masked seed based on prbs_type
+   - If seed is 0, set prbs_out to 0
+
+6. Enable Logic (Sequential):
+   - When enable is HIGH: update lfsr and prbs_out
+   - When enable is LOW: keep prbs_out stable (no update)
+
+7. Important Notes:
+   - First output is generated from loaded seed when enable is asserted
+   - Output must remain stable between clock edges (use registered outputs)
+   - Use non-blocking assignments (<=) in sequential always block
+   - Use blocking assignments (=) in combinational always blocks
